@@ -76,7 +76,18 @@ function main(): void {
   writeFileSync(outPath, SENTENCE, "utf8");
 
   const written = readFileSync(outPath, "utf8");
-  const problems = verifyAdvice(written);
+  const problems: string[] = [];
+  // Parent revision: byte-level re-read check — the file on disk must be
+  // exactly the sentence (no trailing newline, no encoding surprise) and
+  // its UTF-8 byte length must match the constant's, em-dashes included.
+  if (written !== SENTENCE)
+    problems.push("re-read entry.txt does not match the sentence exactly");
+  if (Buffer.byteLength(written, "utf8") !== Buffer.byteLength(SENTENCE, "utf8"))
+    problems.push("re-read entry.txt byte length does not match the sentence");
+  if ((written.match(/—/g) ?? []).length !== 2)
+    problems.push("re-read entry.txt does not carry exactly two em-dashes");
+  const problems2 = verifyAdvice(written);
+  problems.push(...problems2);
   if (problems.length > 0) {
     for (const p of problems) console.error(`verify failed: ${p}`);
     process.exit(1);
